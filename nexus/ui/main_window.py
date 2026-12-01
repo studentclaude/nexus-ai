@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget,
                                QSystemTrayIcon, QVBoxLayout, QWidget, QMenu)
@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, Q
 from .. import killswitch
 from . import icons
 from .bridge import ConfirmBridge
+from ..core import scheduler
+from .pages_auto import AutomationsPage, RemindersPage
 from .pages_chat import ChatPage
 from .pages_other import HistoryPage, SettingsPage, SystemPage
 from .theme import build_qss, palette
@@ -49,8 +51,11 @@ class MainWindow(QMainWindow):
         self.chat = ChatPage(state, self.poller)
         self.system = SystemPage(self.poller)
         self.history = HistoryPage(state)
+        self.auto = AutomationsPage(state)
+        self.reminders = RemindersPage(state)
         self.settings_page = SettingsPage(state)
         self.pages = [("chat", "Sohbet", self.chat), ("system", "Sistem", self.system),
+                      ("zap", "Otomasyon", self.auto), ("bell", "Hatırlatıcılar", self.reminders),
                       ("history", "Geçmiş", self.history), ("settings", "Ayarlar", self.settings_page)]
         self.nav: list[tuple[QPushButton, str]] = []
         for i, (ic, label, page) in enumerate(self.pages):
@@ -77,6 +82,13 @@ class MainWindow(QMainWindow):
         h.addWidget(self.stack, 1)
 
         self.history.openConversation.connect(self._open_conv)
+        self.auto.posted.connect(self.chat.post_system)
+        self.auto.runner.finished.connect(lambda n, r: self.notify("Otomasyon: " + n, r.message.splitlines()[0]))
+        self._tick = QTimer(self)
+        self._tick.setInterval(15000)
+        self._tick.timeout.connect(self.tick)
+        self._tick.start()
+        QTimer.singleShot(2000, self.tick)
         self.settings_page.themeChanged.connect(self.apply_theme)
         self.settings_page.changed.connect(self.chat.refresh_chip)
         killswitch.on_change(lambda _s: self._stop_changed())
@@ -160,6 +172,18 @@ class MainWindow(QMainWindow):
         for i in range(len(self.pages)):
             s = QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self)
             s.activated.connect(lambda k=i: self.goto(k))
+
+    def tick(self):
+        """Hatırlatıcı ve zamanlanmış otomasyonları kontrol eder (15 sn'de bir, ucuz SQLite sorgusu)."""
+        for ev in scheduler.tick(self.state.db):
+            if ev.kind == "reminder":
+                txt = ev.row["text"] + (" (kaçırıldı)" if ev.missed else "")
+                self.chat.post_system(f"⏰ Hatırlatma: {txt}")
+                self.notify("Hatırlatma", txt)
+                self.reminders.refresh()
+            else:
+                self.auto.start(ev.row["name"], ev.row["steps"])
+                self.auto.refresh()
 
     # --- sistem tepsisi ---
     def _tray(self):

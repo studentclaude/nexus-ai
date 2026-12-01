@@ -105,6 +105,10 @@ def coerce(p: Param, v: Any) -> Any:
         out = float(v)
     elif p.type == "bool":
         out = v if isinstance(v, bool) else str(v).strip().lower() in _TRUE
+    elif p.type == "json":
+        if isinstance(v, str):
+            v = json.loads(v)
+        out = v
     elif p.type == "list":
         if isinstance(v, str):
             try:

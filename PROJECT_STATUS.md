@@ -5,12 +5,13 @@
 
 - **Faz 2 (sahte sağlayıcıyla test edildi, 19 test):** Ollama + Gemini akış istemcileri, `ACTION:` tabanlı niyet çıkarımı (doğrulama/onay zorunlu), bağlam (son N mesaj), Ayarlar'da sağlayıcı/model/anahtar, durdur düğmesi, AI'sız komutlar korunuyor. **Gerçek Ollama/Gemini ile uçtan uca test edilmedi.**
 
+- **Faz 3 (29 test geçti):** zamanlayıcı (hatırlatıcı + zamanlanmış otomasyon), otomasyon motoru (doğrulanmış adımlar, toplu onay, acil durdurma, `wait`), Otomasyon/Hatırlatıcı/Çalışma ortamı sayfaları ve editörleri, `read_page` (SSRF korumalı, güvenilmez içerik), `browser_control`, fare/klavye (`inputctl`, engelli kombinasyonlar). inputctl/pyautogui/pywinauto Windows'ta test edilmedi.
+
 ## Eksik / yarım
-- Hatırlatıcıların zamanlayıcısı (due kontrolü + bildirim) henüz UI'ya bağlı değil (Faz 3).
-- Çalışma ortamı ve hatırlatıcı yönetim sayfaları yok (Faz 3).
+- Faz 4: ekran görüntüsü/analiz, belge analizi, sesli komut/yanıt, global kısayol ayarları UI.
 
 ## Sıradaki adım
-Faz 3: hatırlatıcı zamanlayıcısı + bildirim, otomasyon motoru/sayfası, hatırlatıcı sayfası, çalışma ortamı yönetimi, tarayıcı kontrolü, çok adımlı görevler.
+Faz 4: `actions/screen.py`, `actions/docs.py`, `voice.py`, kısayol ayarları + global kısayollar. Sonra Faz 5.
 
 ## Windows'ta test edilemeyenler
 os.startfile ile gerçek açma, Başlat Menüsü taraması, nvidia-smi/GPU, tray, global kısayollar, keyring.
