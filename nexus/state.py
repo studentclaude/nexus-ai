@@ -6,6 +6,8 @@ from logging.handlers import RotatingFileHandler
 
 from . import actions
 from .actions.registry import Ctx
+from .ai.manager import AIManager
+from .core.ai_router import AIHandler
 from .core.assistant import Assistant
 from .db import Database
 from .paths import sub_dir
@@ -27,8 +29,10 @@ class AppState:
         actions.load_all()
         self.settings = settings or Settings()
         self.db = db or Database()
-        self.ctx = Ctx(settings=self.settings, db=self.db)
-        self.assistant = Assistant(self.ctx)
+        self.ai = AIManager(self.settings)
+        self.ctx = Ctx(settings=self.settings, db=self.db, ai=self.ai)
+        self.ai_handler = AIHandler(self.ctx, self.ai)
+        self.assistant = Assistant(self.ctx, ai_handler=self.ai_handler)
         self.conv_id: int | None = None
 
     def new_conversation(self) -> None:

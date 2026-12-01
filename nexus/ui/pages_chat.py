@@ -85,7 +85,7 @@ class ChatPage(QWidget):
         self.send_btn = QPushButton("Gönder")
         self.send_btn.setProperty("primary", True)
         self.send_btn.setFixedHeight(46)
-        self.send_btn.clicked.connect(lambda: self.send())
+        self.send_btn.clicked.connect(self._send_clicked)
         row.addWidget(self.input, 1)
         row.addWidget(self.mic)
         row.addWidget(self.send_btn)
@@ -168,9 +168,15 @@ class ChatPage(QWidget):
         self.worker.done.connect(self._on_done)
         self.worker.start()
 
+    def _send_clicked(self):
+        if self.busy:
+            self.state.ai_handler.cancel.set()       # akan yanıtı durdur
+        else:
+            self.send()
+
     def set_busy(self, b: bool):
         self.busy = b
-        self.send_btn.setEnabled(not b)
+        self.send_btn.setText("Durdur" if b else "Gönder")
         self.new_btn.setEnabled(not b)
 
     def _on_token(self, tok: str):

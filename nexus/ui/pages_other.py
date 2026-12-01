@@ -203,6 +203,7 @@ class SettingsPage(QScrollArea):
         self.col.addWidget(title("Ayarlar"))
         self.setWidget(host)
         self._build_general()
+        self._build_ai()
         self._build_apps()
         self._build_data()
         self.col.addStretch(1)
@@ -242,6 +243,116 @@ class SettingsPage(QScrollArea):
         self.check(lay, "Pencereyi kapatınca sistem tepsisine küçült", "minimize_to_tray")
         self.check(lay, "Tüm işlemlerde onay iste (güvenli işlemler dahil)", "confirm_all")
         self.check(lay, "Küçültülmüş olarak başlat", "start_minimized")
+
+    def _build_ai(self):
+        st = self.state.settings
+        lay = self.section("Yapay zekâ")
+        lay.addWidget(muted("Temel komutlar AI olmadan da çalışır. Ollama tamamen yereldir; Gemini seçilirse sohbet "
+                            "metinleriniz Google'a gönderilir (ekran/belge analizi için ayrıca onay istenir)."))
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Sağlayıcı"))
+        self.provider = QComboBox()
+        for lbl, v in (("Kapalı", "none"), ("Ollama (yerel)", "ollama"), ("Gemini (bulut)", "gemini")):
+            self.provider.addItem(lbl, v)
+        self.provider.setCurrentIndex(max(0, self.provider.findData(st.get("provider"))))
+        self.provider.currentIndexChanged.connect(self._ai_changed)
+        row.addWidget(self.provider)
+        row.addStretch(1)
+        lay.addLayout(row)
+
+        self.ol_url = QLineEdit(st.get("ollama_url"))
+        self.ol_model = QComboBox()
+        self.ol_model.setEditable(True)
+        self.ol_model.setCurrentText(st.get("ollama_model"))
+        self.ol_vis = QLineEdit(st.get("ollama_vision_model"))
+        self.gm_key = QLineEdit()
+        self.gm_key.setEchoMode(QLineEdit.Password)
+        from .. import secrets
+        self.gm_key.setPlaceholderText("Kayıtlı anahtar var" if secrets.get_secret("gemini_api_key") else "Gemini API anahtarı")
+        self.gm_model = QComboBox()
+        self.gm_model.setEditable(True)
+        self.gm_model.setCurrentText(st.get("gemini_model"))
+        for lbl, w in (("Ollama adresi", self.ol_url), ("Ollama modeli", self.ol_model), ("Ollama görsel modeli", self.ol_vis),
+                       ("Gemini API anahtarı", self.gm_key), ("Gemini modeli", self.gm_model)):
+            r = QHBoxLayout()
+            l = QLabel(lbl)
+            l.setFixedWidth(150)
+            r.addWidget(l)
+            r.addWidget(w, 1)
+            lay.addLayout(r)
+        btns = QHBoxLayout()
+        save = QPushButton("Kaydet")
+        save.setProperty("primary", True)
+        save.clicked.connect(self._ai_save)
+        test = QPushButton("Bağlantıyı test et / modelleri getir")
+        test.clicked.connect(self._ai_test)
+        clr = QPushButton("Anahtarı sil")
+        clr.clicked.connect(self._key_delete)
+        self.ai_status = muted("")
+        self.ai_status.setWordWrap(True)
+        btns.addWidget(save)
+        btns.addWidget(test)
+        btns.addWidget(clr)
+        btns.addStretch(1)
+        lay.addLayout(btns)
+        lay.addWidget(self.ai_status)
+        self._models_ready.connect(self._fill_models)
+
+    _models_ready = Signal(str, list, str)
+
+    def _ai_changed(self):
+        self.state.settings.set("provider", self.provider.currentData())
+        self.changed.emit()
+
+    def _ai_save(self):
+        from .. import secrets
+        st = self.state.settings
+        st.update({"ollama_url": self.ol_url.text().strip() or "http://localhost:11434",
+                   "ollama_model": self.ol_model.currentText().strip(),
+                   "ollama_vision_model": self.ol_vis.text().strip(),
+                   "gemini_model": self.gm_model.currentText().strip(),
+                   "provider": self.provider.currentData()})
+        if self.gm_key.text().strip():
+            where = secrets.set_secret("gemini_api_key", self.gm_key.text().strip())
+            self.gm_key.clear()
+            self.gm_key.setPlaceholderText("Kayıtlı anahtar var")
+            self.ai_status.setText("Kaydedildi. API anahtarı " + ("Windows anahtarlığında" if where == "keyring" else "yerel kullanıcı dosyasında") + " saklandı.")
+        else:
+            self.ai_status.setText("Kaydedildi.")
+        self.changed.emit()
+
+    def _key_delete(self):
+        from .. import secrets
+        secrets.delete_secret("gemini_api_key")
+        self.gm_key.setPlaceholderText("Gemini API anahtarı")
+        self.ai_status.setText("Gemini anahtarı silindi.")
+
+    def _ai_test(self):
+        import threading
+        self._ai_save()
+        self.ai_status.setText("Test ediliyor…")
+        prov = self.state.ai.provider()
+        if prov is None:
+            self.ai_status.setText("Önce bir sağlayıcı seç.")
+            return
+
+        def work():
+            try:
+                self._models_ready.emit(prov.name, prov.list_models(), "")
+            except Exception as e:
+                self._models_ready.emit(prov.name, [], str(e))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _fill_models(self, name, models, err):
+        if err:
+            self.ai_status.setText("✗ " + err)
+            return
+        box = self.ol_model if name == "ollama" else self.gm_model
+        cur = box.currentText()
+        box.clear()
+        box.addItems(models)
+        box.setCurrentText(cur)
+        self.ai_status.setText(f"✓ Bağlantı başarılı. {len(models)} model bulundu.")
 
     def _theme(self):
         v = self.theme.currentData()

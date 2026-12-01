@@ -64,7 +64,7 @@ class Assistant:
             if r is not None:
                 return r
         return Reply("Bu komutu anlayamadım. Neler yapabildiğimi görmek için `yardım` yaz"
-                     + ("" if self.ai_handler else "; serbest cümleler için Ayarlar'dan bir AI sağlayıcısı seçebilirsin."), False)
+                     + ("" if getattr(self.ctx.ai, "enabled", False) else "; serbest cümleler için Ayarlar'dan bir AI sağlayıcısı seçebilirsin."), False)
 
     def run_intent(self, intent: Intent, source: str = "komut") -> Reply:
         a = intent.action
