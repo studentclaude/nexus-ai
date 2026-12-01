@@ -11,10 +11,19 @@
 
 - **Faz 5 (43 test geçti):** güvenlik testleri (enjeksiyon, onay atlatma, sızıntı, URL şemaları, bağlantı işleyici), gizliyken izleme durdurma, geçmiş budama, sohbet yükleme sınırı, GitHub Actions (windows + ubuntu).
 
+- **CI:** GitHub Actions Windows + Ubuntu'da 43 test yeşil (offscreen Qt).
+
 ## Eksik / yarım
 - Faz 5: performans/kaynak, hata yönetimi, güvenlik testleri, UI cilası, GitHub Actions (Windows).
 
+## Bilinen eksikler
+- Gerçek Ollama/Gemini ile uçtan uca, mikrofon/TTS, global kısayol, tray, gerçek program açma, GPU (nvidia-smi), pywinauto öğe tıklama: Windows'ta elle doğrulanmalı.
+- Ekran/uygulama içeriği için OCR yok (yalnızca görsel model).
+
 ## Sıradaki adım
+Windows'ta elle test sonrası bulunan hataları düzelt. Sonra: otomasyon tetikleyicileri (dosya olayı), özel uygulama otomatik başlatma.
+
+## (Eski) sıradaki adım
 Faz 5: GitHub Actions (windows-latest, offscreen pytest), güvenlik testleri, kaynak optimizasyonu, README tamamlama.
 
 ## Windows'ta test edilemeyenler
