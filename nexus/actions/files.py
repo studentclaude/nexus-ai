@@ -38,12 +38,12 @@ def is_protected(path: Path) -> bool:
     except OSError:
         return True
     home = Path.home().resolve()
+    if p == home or p.parent == p or p == Path(p.anchor):
+        return True
     import tempfile
     tmp = Path(tempfile.gettempdir()).resolve()
     if p != tmp and tmp in p.parents:
-        return False                      # geçici klasör içeriği korumalı değildir
-    if p == home or p.parent == p or p == Path(p.anchor):
-        return True
+        return False                      # geçici klasör içeriği korumalı değildir (AppData\Temp dahil)
     prot: list[Path] = []
     if sys.platform == "win32":
         for var in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData", "APPDATA", "LOCALAPPDATA"):
