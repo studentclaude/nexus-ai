@@ -31,7 +31,7 @@ DEFAULTS: dict[str, Any] = {
         "focus_input": "Ctrl+L",
         "new_chat": "Ctrl+N",
         "voice": "Ctrl+M",
-        "emergency_stop": "Ctrl+Shift+Esc",
+        "emergency_stop": "Ctrl+Shift+X",
         "global_toggle": "Ctrl+Alt+N",
         "global_stop": "Ctrl+Alt+Q",
     },

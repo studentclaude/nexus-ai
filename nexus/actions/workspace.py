@@ -60,4 +60,5 @@ def list_workspaces(ctx):
 @action("delete_workspace", "Çalışma ortamını sil", "Kayıtlı çalışma ortamını siler.",
         [Param("name", "str")], risk=CONFIRM)
 def delete_workspace(ctx, name):
-    return ActionResult(ctx.db.delete_workspace(name), "Silindi." if ctx.db.get_workspace(name) is None else "Bulunamadı.")
+    ok = ctx.db.delete_workspace(name)
+    return ActionResult(ok, "Silindi." if ok else "Bulunamadı.")

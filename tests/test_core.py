@@ -124,7 +124,8 @@ def test_reminders_workspace_history(ctx):
     assert len(ctx.db.list_reminders()) == 1
     assert execute("save_workspace", {"name": "iş", "items": ["app:Spotify", "url:github.com"]}, ctx).ok
     assert not execute("save_workspace", {"name": "x", "items": ["rm -rf /"]}, ctx).ok
-    assert ctx.db.get_workspace("İş") is None or True
+    assert execute("delete_workspace", {"name": "yok"}, ctx).ok is False
+    assert execute("delete_workspace", {"name": "iş"}, ctx).ok
     assert len(ctx.db.list_history()) >= 3
 
 
