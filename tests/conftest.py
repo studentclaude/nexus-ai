@@ -18,6 +18,11 @@ def _env(tmp_path, monkeypatch):
     monkeypatch.setenv("NEXUS_DATA_DIR", str(tmp_path / "data"))
     killswitch.reset()
     actions.load_all()
+    from nexus.actions import apps, files
+    fake = lambda: {"masaustu": home / "Desktop", "belgeler": home / "Documents", "indirilenler": home / "Downloads",
+                    "resimler": home / "Pictures", "muzik": home / "Music", "videolar": home / "Videos", "ev": home}
+    monkeypatch.setattr(apps, "known_folders", fake)
+    monkeypatch.setattr(files, "known_folders", fake)
     yield
 
 

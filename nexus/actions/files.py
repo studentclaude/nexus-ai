@@ -38,6 +38,10 @@ def is_protected(path: Path) -> bool:
     except OSError:
         return True
     home = Path.home().resolve()
+    import tempfile
+    tmp = Path(tempfile.gettempdir()).resolve()
+    if p != tmp and tmp in p.parents:
+        return False                      # geçici klasör içeriği korumalı değildir
     if p == home or p.parent == p or p == Path(p.anchor):
         return True
     prot: list[Path] = []
