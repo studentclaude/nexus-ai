@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from urllib.parse import unquote
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from .. import voice
 from ..actions import registry
 from . import icons
 from .theme import palette
@@ -21,6 +23,7 @@ def make_status_cards() -> dict[str, StatCard]:
 
 class ChatPage(QWidget):
     replied = Signal(object)
+    heard = Signal(str, str)
 
     def __init__(self, state, poller):
         super().__init__()
@@ -81,7 +84,10 @@ class ChatPage(QWidget):
         self.mic.setProperty("ghost", True)
         self.mic.setToolTip("Sesli komut (Ctrl+M)")
         self.mic.setFixedSize(46, 46)
-        self.mic.setVisible(False)           # Faz 4'te etkinleşir
+        self.mic.setVisible(voice.stt_available())
+        self.mic.clicked.connect(self.toggle_voice)
+        self._listen_cancel = None
+        self.heard.connect(self._on_heard)
         self.send_btn = QPushButton("Gönder")
         self.send_btn.setProperty("primary", True)
         self.send_btn.setFixedHeight(46)
@@ -125,6 +131,43 @@ class ChatPage(QWidget):
     def set_input(self, text: str):
         self.input.setPlainText(text)
         self.input.setFocus()
+
+    def toggle_voice(self):
+        """Sesli komut: tıkla -> konuş -> sessizlikte otomatik gönderilir (çevrimdışı Whisper)."""
+        if not voice.stt_available():
+            self.post_system("Sesli komut için `pip install -r requirements-voice.txt` gerekir.")
+            return
+        if self._listen_cancel is not None:
+            self._listen_cancel.set()
+            return
+        if self.busy:
+            return
+        cancel = self._listen_cancel = threading.Event()
+        self.mic.setToolTip("Dinleniyor… (durdurmak için tıkla)")
+        self.mic.setProperty("danger", True)
+        self.mic.style().unpolish(self.mic)
+        self.mic.style().polish(self.mic)
+        size = self.state.settings.get("voice_model")
+
+        def work():
+            try:
+                self.heard.emit(voice.listen(size, cancel), "")
+            except Exception as e:
+                self.heard.emit("", str(e))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_heard(self, text: str, err: str):
+        self._listen_cancel = None
+        self.mic.setProperty("danger", False)
+        self.mic.style().unpolish(self.mic)
+        self.mic.style().polish(self.mic)
+        self.mic.setToolTip("Sesli komut (Ctrl+M)")
+        if err:
+            self.post_system("Ses hatası: " + err)
+        elif text:
+            self.send(text)
+        else:
+            self.post_system("Ses algılanamadı.")
 
     def new_chat(self):
         if self.busy:
@@ -188,6 +231,8 @@ class ChatPage(QWidget):
         self.set_busy(False)
         self.input.setFocus()
         self.worker = None
+        if self.state.settings.get("voice_reply") and reply.text:
+            threading.Thread(target=voice.speak, args=(reply.text,), daemon=True).start()
         self.replied.emit(reply)
 
     def on_link(self, url: str):

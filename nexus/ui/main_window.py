@@ -7,7 +7,9 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, Q
 
 from .. import killswitch
 from . import icons
+from .. import voice
 from .bridge import ConfirmBridge
+from .hotkeys import GlobalHotkeys
 from ..core import scheduler
 from .pages_auto import AutomationsPage, RemindersPage
 from .pages_chat import ChatPage
@@ -94,6 +96,11 @@ class MainWindow(QMainWindow):
         killswitch.on_change(lambda _s: self._stop_changed())
 
         self._shortcuts()
+        self.settings_page.shortcutsChanged.connect(self.rebind)
+        self.hotkeys = GlobalHotkeys()
+        self.hotkeys.toggle.connect(self.toggle_visible)
+        self.hotkeys.stop.connect(self.emergency_stop)
+        self.rebind()
         self._tray()
         self.apply_theme(state.settings.get("theme"))
         self.nav[0][0].setChecked(True)
@@ -144,6 +151,7 @@ class MainWindow(QMainWindow):
 
     def emergency_stop(self):
         killswitch.trip()
+        voice.stop_speaking()
         self.chat.post_system("⛔ Acil durdurma etkin: otomasyonlar ve fare/klavye kontrolü durduruldu.")
 
     def _stop_changed(self):
@@ -169,6 +177,7 @@ class MainWindow(QMainWindow):
         bind("focus_input", lambda: (self.goto(0), self.chat.input.setFocus()))
         bind("new_chat", self.chat.new_chat)
         bind("emergency_stop", self.emergency_stop)
+        bind("voice", self.chat.toggle_voice)
         for i in range(len(self.pages)):
             s = QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self)
             s.activated.connect(lambda k=i: self.goto(k))
@@ -184,6 +193,15 @@ class MainWindow(QMainWindow):
             else:
                 self.auto.start(ev.row["name"], ev.row["steps"])
                 self.auto.refresh()
+
+    def rebind(self):
+        sc = self.state.settings.get("shortcuts") or {}
+        for k, s in self._sc.items():
+            s.setKey(QKeySequence(sc.get(k, "")))
+        if self.state.settings.get("global_hotkeys") and sc.get("global_toggle") and sc.get("global_stop"):
+            self.hotkeys.start(sc["global_toggle"], sc["global_stop"])
+        else:
+            self.hotkeys.stop_listening()
 
     # --- sistem tepsisi ---
     def _tray(self):
@@ -224,6 +242,7 @@ class MainWindow(QMainWindow):
             self.hide()
             return
         self.poller.stop()
+        self.hotkeys.stop_listening()
         super().closeEvent(e)
 
     def changeEvent(self, e):

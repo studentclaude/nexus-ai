@@ -7,11 +7,13 @@
 
 - **Faz 3 (29 test geçti):** zamanlayıcı (hatırlatıcı + zamanlanmış otomasyon), otomasyon motoru (doğrulanmış adımlar, toplu onay, acil durdurma, `wait`), Otomasyon/Hatırlatıcı/Çalışma ortamı sayfaları ve editörleri, `read_page` (SSRF korumalı, güvenilmez içerik), `browser_control`, fare/klavye (`inputctl`, engelli kombinasyonlar). inputctl/pyautogui/pywinauto Windows'ta test edilmedi.
 
+- **Faz 4 (34 test geçti):** ekran görüntüsü + analiz (bulut için onay), PDF/DOCX/metin analizi (güvenilmez içerik izolasyonu), sesli komut (faster-whisper, çevrimdışı) + sesli yanıt (pyttsx3), global/uygulama içi özelleştirilebilir kısayollar, tray. **Mikrofon/TTS/global kısayol/ekran yakalama Windows'ta test edilmedi** (yalnızca VAD, metin temizleme, belge okuma, onay mantığı test edildi).
+
 ## Eksik / yarım
-- Faz 4: ekran görüntüsü/analiz, belge analizi, sesli komut/yanıt, global kısayol ayarları UI.
+- Faz 5: performans/kaynak, hata yönetimi, güvenlik testleri, UI cilası, GitHub Actions (Windows).
 
 ## Sıradaki adım
-Faz 4: `actions/screen.py`, `actions/docs.py`, `voice.py`, kısayol ayarları + global kısayollar. Sonra Faz 5.
+Faz 5: GitHub Actions (windows-latest, offscreen pytest), güvenlik testleri, kaynak optimizasyonu, README tamamlama.
 
 ## Windows'ta test edilemeyenler
 os.startfile ile gerçek açma, Başlat Menüsü taraması, nvidia-smi/GPU, tray, global kısayollar, keyring.

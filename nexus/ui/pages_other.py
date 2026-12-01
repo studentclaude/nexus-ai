@@ -7,7 +7,8 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QGridLayout, QHBoxLayout,
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QKeySequenceEdit, QComboBox, QFileDialog, QGridLayout, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                QPushButton, QScrollArea, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout,
                                QWidget)
@@ -193,6 +194,7 @@ class HistoryPage(QWidget):
 class SettingsPage(QScrollArea):
     themeChanged = Signal(str)
     changed = Signal()
+    shortcutsChanged = Signal()
 
     def __init__(self, state):
         super().__init__()
@@ -204,6 +206,8 @@ class SettingsPage(QScrollArea):
         self.setWidget(host)
         self._build_general()
         self._build_ai()
+        self._build_voice()
+        self._build_shortcuts()
         self._build_apps()
         self._build_data()
         self.col.addStretch(1)
@@ -353,6 +357,51 @@ class SettingsPage(QScrollArea):
         box.addItems(models)
         box.setCurrentText(cur)
         self.ai_status.setText(f"✓ Bağlantı başarılı. {len(models)} model bulundu.")
+
+    def _build_voice(self):
+        from .. import voice
+        lay = self.section("Ses")
+        self.check(lay, "Yanıtları sesli oku", "voice_reply")
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Konuşma tanıma modeli"))
+        m = QComboBox()
+        m.addItems(["tiny", "base", "small", "medium"])
+        m.setCurrentText(self.state.settings.get("voice_model"))
+        m.currentTextChanged.connect(lambda v: self.state.settings.set("voice_model", v))
+        row.addWidget(m)
+        row.addStretch(1)
+        lay.addLayout(row)
+        ok = voice.stt_available(), voice.tts_available()
+        lay.addWidget(muted(f"Sesli komut: {'hazır' if ok[0] else 'kurulu değil'} · Sesli yanıt: {'hazır' if ok[1] else 'kurulu değil'}"
+                            + ("" if all(ok) else "\nKurulum: pip install -r requirements-voice.txt")
+                            + "\nTüm ses işleme bu bilgisayarda yapılır (ilk kullanımda model indirilir). 'small' CPU'da dengeli seçimdir."))
+
+    def _build_shortcuts(self):
+        lay = self.section("Klavye kısayolları")
+        names = {"focus_input": "Giriş kutusuna odaklan", "new_chat": "Yeni sohbet", "voice": "Sesli komut",
+                 "emergency_stop": "Acil durdur (uygulama içi)", "global_toggle": "Pencereyi göster/gizle (genel)",
+                 "global_stop": "Acil durdur (genel)"}
+        self.sc_edits = {}
+        cur = self.state.settings.get("shortcuts") or {}
+        for key, label in names.items():
+            r = QHBoxLayout()
+            l = QLabel(label)
+            l.setFixedWidth(240)
+            e = QKeySequenceEdit(QKeySequence(cur.get(key, "")))
+            e.setMaximumSequenceLength(1)
+            self.sc_edits[key] = e
+            r.addWidget(l)
+            r.addWidget(e, 1)
+            lay.addLayout(r)
+        self.check(lay, "Genel kısayolları etkinleştir (pencere gizliyken de çalışır)", "global_hotkeys")
+        b = QPushButton("Kısayolları kaydet")
+        b.clicked.connect(self._save_shortcuts)
+        lay.addWidget(b, 0, Qt.AlignLeft)
+
+    def _save_shortcuts(self):
+        d = {k: e.keySequence().toString() for k, e in self.sc_edits.items()}
+        self.state.settings.set("shortcuts", d)
+        self.shortcutsChanged.emit()
 
     def _theme(self):
         v = self.theme.currentData()

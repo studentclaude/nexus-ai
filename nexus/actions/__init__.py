@@ -5,5 +5,5 @@ from .registry import (ActionResult, Ctx, ConfirmRequest, Param, SAFE, CONFIRM, 
 
 
 def load_all() -> None:
-    from . import apps, files, system, web, reminders, workspace, misc, inputctl  # noqa: F401
+    from . import apps, files, system, web, reminders, workspace, misc, inputctl, screen, docs  # noqa: F401
     from ..core import automation  # noqa: F401
