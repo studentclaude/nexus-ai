@@ -92,6 +92,9 @@ class Database:
                               ORDER BY id DESC LIMIT ?""", (like, like, like, limit))
         return self._q("SELECT * FROM history ORDER BY id DESC LIMIT ?", (limit,))
 
+    def prune_history(self, keep: int = 5000) -> None:
+        self._x("DELETE FROM history WHERE id <= (SELECT MAX(id) FROM history) - ?", (keep,))
+
     def clear_history(self) -> None:
         self._x("DELETE FROM history")
 

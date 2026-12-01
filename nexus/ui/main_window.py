@@ -245,6 +245,14 @@ class MainWindow(QMainWindow):
         self.hotkeys.stop_listening()
         super().closeEvent(e)
 
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        self.poller.stop()                      # tepsideyken CPU/GPU yoklaması yapma
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self.poller.start()
+
     def changeEvent(self, e):
         super().changeEvent(e)
         if hasattr(self, "poller"):

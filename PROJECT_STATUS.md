@@ -9,6 +9,8 @@
 
 - **Faz 4 (34 test geçti):** ekran görüntüsü + analiz (bulut için onay), PDF/DOCX/metin analizi (güvenilmez içerik izolasyonu), sesli komut (faster-whisper, çevrimdışı) + sesli yanıt (pyttsx3), global/uygulama içi özelleştirilebilir kısayollar, tray. **Mikrofon/TTS/global kısayol/ekran yakalama Windows'ta test edilmedi** (yalnızca VAD, metin temizleme, belge okuma, onay mantığı test edildi).
 
+- **Faz 5 (43 test geçti):** güvenlik testleri (enjeksiyon, onay atlatma, sızıntı, URL şemaları, bağlantı işleyici), gizliyken izleme durdurma, geçmiş budama, sohbet yükleme sınırı, GitHub Actions (windows + ubuntu).
+
 ## Eksik / yarım
 - Faz 5: performans/kaynak, hata yönetimi, güvenlik testleri, UI cilası, GitHub Actions (Windows).
 

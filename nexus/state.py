@@ -29,6 +29,7 @@ class AppState:
         actions.load_all()
         self.settings = settings or Settings()
         self.db = db or Database()
+        self.db.prune_history()
         self.ai = AIManager(self.settings)
         self.ctx = Ctx(settings=self.settings, db=self.db, ai=self.ai)
         self.ai_handler = AIHandler(self.ctx, self.ai)

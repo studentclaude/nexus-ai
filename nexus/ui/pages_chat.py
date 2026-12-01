@@ -111,8 +111,11 @@ class ChatPage(QWidget):
             pl.addWidget(c)
         pl.addStretch(1)
         root.addWidget(self.panel)
-        poller.ready.connect(lambda s: apply_snapshot(self.cards, s))
+        poller.ready.connect(self._snap)
         self.refresh_chip()
+
+    def _snap(self, s):
+        apply_snapshot(self.cards, s)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -182,7 +185,7 @@ class ChatPage(QWidget):
             return
         self.state.conv_id = conv_id
         self.chat.clear()
-        for m in self.state.db.messages(conv_id):
+        for m in self.state.db.messages(conv_id, 200):
             self.chat.add(m["role"] if m["role"] in ("user", "assistant") else "system", m["content"])
         self.welcome.hide()
         self.chat.show()
