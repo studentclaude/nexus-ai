@@ -87,3 +87,12 @@ def test_link_handler_only_nexus_open(qtbot, ctx):
     page.on_link("https://evil.example/x")
     page.on_link("file:///etc/passwd")
     assert ctx.db.list_history() == []
+
+
+def test_ai_safe_action_also_needs_confirm(ctx):
+    asked = []
+    ctx.confirm = lambda r: asked.append(r.action) or False
+    h = handler(ctx, 'ACTION: {"action":"get_time","params":{}}')
+    assert not h("x", None, None).ok and asked == ["get_time"]
+    ctx.settings.set("ai_confirm_all", False)
+    assert handler(ctx, 'ACTION: {"action":"get_time","params":{}}')("x", None, None).ok

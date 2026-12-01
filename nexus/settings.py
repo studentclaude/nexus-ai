@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "gemini_model": "gemini-2.5-flash",
     "temperature": 0.4,
     "context_messages": 12,               # AI'ya gönderilen son mesaj sayısı
+    "ai_confirm_all": True,               # AI önerdiği HER işlemde onay iste
     "confirm_all": False,                 # güvenli işlemlerde de onay iste
     "minimize_to_tray": True,
     "start_minimized": False,

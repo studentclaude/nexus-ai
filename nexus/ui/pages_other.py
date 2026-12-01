@@ -245,6 +245,7 @@ class SettingsPage(QScrollArea):
         row.addStretch(1)
         lay.addLayout(row)
         self.check(lay, "Pencereyi kapatınca sistem tepsisine küçült", "minimize_to_tray")
+        self.check(lay, "Yapay zekânın önerdiği her işlemde onay iste (önerilir)", "ai_confirm_all")
         self.check(lay, "Tüm işlemlerde onay iste (güvenli işlemler dahil)", "confirm_all")
         self.check(lay, "Küçültülmüş olarak başlat", "start_minimized")
 

@@ -164,7 +164,10 @@ def execute(name: str, params: dict, ctx: Ctx, source: str = "user", pre_approve
         if act.risk != SAFE or act.input_control:
             killswitch.check()
         need, cloud = needs_confirm(act, ctx)
-        if need and not pre_approved and not (act.self_confirm and not cloud):
+        ai_force = source == "ai" and bool(ctx.settings and ctx.settings.get("ai_confirm_all", True))
+        if ai_force and not pre_approved:
+            need = True      # AI'nın önerdiği her işlem kullanıcı onayı gerektirir (yanlış anlama koruması)
+        if need and not pre_approved and not (act.self_confirm and not cloud and not ai_force):
             lines = act.describe(p) if act.describe else [f"{k}: {v}" for k, v in p.items() if v not in (None, "")]
             req = ConfirmRequest(name, act.title, lines, act.risk, p, cloud)
             if ctx.confirm is None or not ctx.confirm(req):
